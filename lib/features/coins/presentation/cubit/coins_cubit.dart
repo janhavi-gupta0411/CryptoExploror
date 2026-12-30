@@ -28,11 +28,12 @@ class CoinsCubit extends Cubit<CoinsState> {
       } else {
         emit(CoinsSuccess(coins));
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
       if (generation != _loadGeneration) return;
+      addError(error, stackTrace);
       emit(
         CoinsError(
-          'Could not load cryptocurrencies. Please try again.',
+          'Unable to load coin data. Check your connection and try again.',
           previousCoins: previousCoins,
         ),
       );

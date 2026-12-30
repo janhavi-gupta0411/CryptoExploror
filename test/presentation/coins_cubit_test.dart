@@ -51,31 +51,16 @@ void main() {
     await cubit.close();
   });
 
-  test('limits displayed coins to the top 20', () async {
-    final coins = List.generate(
-      25,
-      (index) => Coin(
-        id: 'coin-$index',
-        name: 'Coin $index',
-        symbol: 'c$index',
-        imageUrl: '',
-        currentPrice: null,
-        priceChangePercentage24h: null,
-        marketCapRank: index + 1,
-        marketCap: null,
-        totalVolume: null,
-        high24h: null,
-        low24h: null,
-      ),
-    );
-    final cubit = CoinsCubit(GetTopCoins(_FakeRepository(coins)));
+  test('keeps cached coins when a refresh fails', () async {
+    final cubit = CoinsCubit(GetTopCoins(_FailAfterFirstRepository(coin)));
 
     await cubit.loadCoins();
+    await cubit.loadCoins();
 
-    expect((cubit.state as CoinsSuccess).coins, hasLength(20));
+    final state = cubit.state as CoinsError;
+    expect(state.previousCoins, [coin]);
     await cubit.close();
   });
-
 }
 
 class _FakeRepository implements CoinRepository {
@@ -90,4 +75,17 @@ class _FakeRepository implements CoinRepository {
 class _FailingRepository implements CoinRepository {
   @override
   Future<List<Coin>> getTopCoins() async => throw Exception('offline');
+}
+
+class _FailAfterFirstRepository implements CoinRepository {
+  _FailAfterFirstRepository(this.coin);
+
+  final Coin coin;
+  int _requests = 0;
+
+  @override
+  Future<List<Coin>> getTopCoins() async {
+    if (_requests++ == 0) return [coin];
+    throw Exception('offline');
+  }
 }

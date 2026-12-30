@@ -17,7 +17,7 @@ void main() {
       currentPrice: 65000,
       priceChangePercentage24h: 1.2,
       marketCapRank: 1,
-      marketCap: null,
+      marketCap: 1200000,
       totalVolume: null,
       high24h: null,
       low24h: null,
@@ -27,15 +27,16 @@ void main() {
       name: 'Ethereum',
       symbol: 'eth',
       imageUrl: '',
-      currentPrice: 3500,
+      currentPrice: 70000,
       priceChangePercentage24h: 0.5,
       marketCapRank: 2,
-      marketCap: null,
+      marketCap: 1000000,
       totalVolume: null,
       high24h: null,
       low24h: null,
     );
-    final cubit = CoinsCubit(GetTopCoins(_FakeRepository([bitcoin, ethereum])));
+    final repository = _FakeRepository([bitcoin, ethereum]);
+    final cubit = CoinsCubit(GetTopCoins(repository));
     await cubit.loadCoins();
 
     await tester.pumpWidget(
@@ -45,6 +46,30 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    expect(find.byType(Card), findsNWidgets(2));
+    expect(
+      tester.widget<Card>(find.byType(Card).first).elevation,
+      greaterThan(0),
+    );
+    expect(
+      tester.getTopLeft(find.text('Bitcoin')).dy,
+      lessThan(tester.getTopLeft(find.text('Ethereum')).dy),
+    );
+
+    await tester.tap(find.byTooltip('Refresh coins'));
+    await tester.pumpAndSettle();
+    expect(repository.requestCount, 2);
+
+    await tester.tap(find.byTooltip('Sort coins'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Price (high to low)'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('Ethereum')).dy,
+      lessThan(tester.getTopLeft(find.text('Bitcoin')).dy),
+    );
 
     await tester.enterText(find.byType(TextField), 'eth');
     await tester.pumpAndSettle();
@@ -59,7 +84,11 @@ class _FakeRepository implements CoinRepository {
   _FakeRepository(this.coins);
 
   final List<Coin> coins;
+  int requestCount = 0;
 
   @override
-  Future<List<Coin>> getTopCoins() async => coins;
+  Future<List<Coin>> getTopCoins() async {
+    requestCount++;
+    return coins;
+  }
 }

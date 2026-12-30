@@ -46,12 +46,6 @@ class CoinDetailPage extends StatelessWidget {
             value: coin.marketCapRank == null ? '—' : '#${coin.marketCapRank}',
           ),
           _DetailRow(label: 'Market cap', value: _formatPrice(coin.marketCap)),
-          _DetailRow(
-            label: '24-hour volume',
-            value: _formatPrice(coin.totalVolume),
-          ),
-          _DetailRow(label: '24-hour high', value: _formatPrice(coin.high24h)),
-          _DetailRow(label: '24-hour low', value: _formatPrice(coin.low24h)),
         ],
       ),
     );
