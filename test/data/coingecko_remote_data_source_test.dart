@@ -1,0 +1,53 @@
+import 'dart:convert';
+
+import 'package:crypto_explorer/features/coins/data/datasources/coingecko_remote_data_source.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+void main() {
+  test('requests the top 20 market-ranked coins and parses market data',
+      () async {
+    final client = MockClient((request) async {
+      expect(request.url.host, 'api.coingecko.com');
+      expect(request.url.path, '/api/v3/coins/markets');
+      expect(request.url.queryParameters['per_page'], '20');
+      expect(request.url.queryParameters['price_change_percentage'], '24h');
+      return http.Response(
+        jsonEncode([
+          {
+            'id': 'bitcoin',
+            'name': 'Bitcoin',
+            'symbol': 'btc',
+            'image': 'https://example.com/bitcoin.png',
+            'current_price': 65000.25,
+            'price_change_percentage_24h': 2.5,
+            'market_cap_rank': 1,
+            'market_cap': 1200000,
+            'total_volume': 500000,
+            'high_24h': 66000,
+            'low_24h': 64000,
+          }
+        ]),
+        200,
+      );
+    });
+
+    final coins =
+        await CoinGeckoRemoteDataSource(client: client).fetchTopCoins();
+
+    expect(coins, hasLength(1));
+    expect(coins.single.name, 'Bitcoin');
+    expect(coins.single.currentPrice, 65000.25);
+    expect(coins.single.priceChangePercentage24h, 2.5);
+  });
+
+  test('throws when CoinGecko responds with a non-success status', () async {
+    final client = MockClient((_) async => http.Response('unavailable', 503));
+
+    await expectLater(
+      CoinGeckoRemoteDataSource(client: client).fetchTopCoins(),
+      throwsA(isA<Exception>()),
+    );
+  });
+}
