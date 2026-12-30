@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loading_animation_widget/loading_animation_widget.dart';
 
 import '../../domain/entities/coin.dart';
 import '../cubit/coins_cubit.dart';
@@ -8,7 +9,14 @@ import '../widgets/coin_list_tile.dart';
 import 'coin_detail_page.dart';
 
 class CoinListPage extends StatefulWidget {
-  const CoinListPage({super.key});
+  const CoinListPage({
+    required this.isDarkMode,
+    required this.onToggleTheme,
+    super.key,
+  });
+
+  final bool isDarkMode;
+  final VoidCallback onToggleTheme;
 
   @override
   State<CoinListPage> createState() => _CoinListPageState();
@@ -41,6 +49,13 @@ class _CoinListPageState extends State<CoinListPage> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: widget.isDarkMode
+                ? 'Switch to light theme'
+                : 'Switch to dark theme',
+            onPressed: widget.onToggleTheme,
+            icon: Icon(widget.isDarkMode ? Icons.light_mode : Icons.dark_mode),
+          ),
           BlocBuilder<CoinsCubit, CoinsState>(
             builder: (context, state) {
               final isLoading = state is CoinsLoading;
@@ -50,9 +65,9 @@ class _CoinListPageState extends State<CoinListPage> {
                     ? null
                     : () => context.read<CoinsCubit>().loadCoins(),
                 icon: isLoading
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                    ? LoadingAnimationWidget.staggeredDotsWave(
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 28,
                       )
                     : const Icon(Icons.refresh),
               );
@@ -146,7 +161,22 @@ class _CoinListPageState extends State<CoinListPage> {
             child: BlocBuilder<CoinsCubit, CoinsState>(
               builder: (context, state) {
                 if (state is CoinsLoading && state.previousCoins.isEmpty) {
-                  return const Center(child: CircularProgressIndicator());
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        LoadingAnimationWidget.staggeredDotsWave(
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 64,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Loading market data...',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  );
                 }
                 if (state is CoinsSuccess) {
                   return _coinResults(context, state.coins);
@@ -165,8 +195,7 @@ class _CoinListPageState extends State<CoinListPage> {
                       state.previousCoins,
                       notice: _ErrorNotice(
                         state.message,
-                        onRetry: () =>
-                            context.read<CoinsCubit>().loadCoins(),
+                        onRetry: () => context.read<CoinsCubit>().loadCoins(),
                       ),
                     );
                   }
@@ -190,7 +219,15 @@ class _CoinListPageState extends State<CoinListPage> {
                   return _coinResults(
                     context,
                     state.previousCoins,
-                    notice: const LinearProgressIndicator(),
+                    notice: SizedBox(
+                      height: 56,
+                      child: Center(
+                        child: LoadingAnimationWidget.staggeredDotsWave(
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 40,
+                        ),
+                      ),
+                    ),
                   );
                 }
                 return const SizedBox.shrink();

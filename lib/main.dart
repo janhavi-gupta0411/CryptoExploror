@@ -17,10 +17,25 @@ void main() {
   runApp(CryptoExplorerApp(getTopCoins: getTopCoins));
 }
 
-class CryptoExplorerApp extends StatelessWidget {
+class CryptoExplorerApp extends StatefulWidget {
   const CryptoExplorerApp({required this.getTopCoins, super.key});
 
   final GetTopCoins getTopCoins;
+
+  @override
+  State<CryptoExplorerApp> createState() => _CryptoExplorerAppState();
+}
+
+class _CryptoExplorerAppState extends State<CryptoExplorerApp> {
+  ThemeMode _themeMode = ThemeMode.light;
+
+  void _toggleTheme() {
+    setState(() {
+      _themeMode = _themeMode == ThemeMode.light
+          ? ThemeMode.dark
+          : ThemeMode.light;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,9 +45,20 @@ class CryptoExplorerApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6750A4)),
         useMaterial3: true,
       ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF6750A4),
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+      ),
+      themeMode: _themeMode,
       home: BlocProvider(
-        create: (_) => CoinsCubit(getTopCoins)..loadCoins(),
-        child: const CoinListPage(),
+        create: (_) => CoinsCubit(widget.getTopCoins)..loadCoins(),
+        child: CoinListPage(
+          isDarkMode: _themeMode == ThemeMode.dark,
+          onToggleTheme: _toggleTheme,
+        ),
       ),
     );
   }

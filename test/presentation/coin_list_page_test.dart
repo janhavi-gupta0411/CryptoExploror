@@ -42,7 +42,12 @@ void main() {
     await tester.pumpWidget(
       BlocProvider.value(
         value: cubit,
-        child: const MaterialApp(home: CoinListPage()),
+        child: MaterialApp(
+          home: CoinListPage(
+            isDarkMode: false,
+            onToggleTheme: () {},
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
