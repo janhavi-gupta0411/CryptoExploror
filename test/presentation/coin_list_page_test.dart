@@ -1,16 +1,115 @@
+import 'dart:async';
+
 import 'package:crypto_explorer/features/coins/domain/entities/coin.dart';
 import 'package:crypto_explorer/features/coins/domain/entities/price_point.dart';
 import 'package:crypto_explorer/features/coins/domain/repositories/coin_repository.dart';
 import 'package:crypto_explorer/features/coins/domain/usecases/get_coin_price_history.dart';
 import 'package:crypto_explorer/features/coins/domain/usecases/get_top_coins.dart';
 import 'package:crypto_explorer/features/coins/presentation/cubit/coins_cubit.dart';
+import 'package:crypto_explorer/features/coins/presentation/cubit/coins_state.dart';
 import 'package:crypto_explorer/features/coins/presentation/pages/coin_list_page.dart';
+import 'package:crypto_explorer/features/coins/presentation/widgets/coin_list_skeleton.dart';
+import 'package:crypto_explorer/features/coins/presentation/widgets/coin_list_tile.dart';
+import 'package:crypto_explorer/features/coins/presentation/widgets/coin_shimmer_tile.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fl_chart/fl_chart.dart';
+import 'package:shimmer/shimmer.dart';
 
 void main() {
+  testWidgets('shows and clears coin skeletons as loading states change', (
+    tester,
+  ) async {
+    const bitcoin = Coin(
+      id: 'bitcoin',
+      name: 'Bitcoin',
+      symbol: 'btc',
+      imageUrl: '',
+      currentPrice: 65000,
+      priceChangePercentage24h: 1.2,
+      marketCapRank: 1,
+      marketCap: 1200000,
+      totalVolume: null,
+      high24h: null,
+      low24h: null,
+      sparklinePrices: [64000, 65000, 66000],
+    );
+    final repository = _PendingRepository();
+    final cubit = CoinsCubit(GetTopCoins(repository));
+    final load = cubit.loadCoins();
+
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: cubit,
+        child: MaterialApp(
+          home: CoinListPage(
+            getPriceHistory: GetCoinPriceHistory(repository),
+            isDarkMode: false,
+            onToggleTheme: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(Shimmer), findsNWidgets(2));
+    expectSkeletonTileCount(tester, 7);
+    expect(find.byType(CoinListTile), findsNothing);
+    expect(find.text('Bitcoin'), findsNothing);
+
+    repository.complete([bitcoin]);
+    await load;
+    await tester.pumpAndSettle();
+    expect(find.byType(CoinShimmerTile), findsNothing);
+
+    final refresh = cubit.loadCoins();
+    expect(cubit.state, isA<CoinsLoading>());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(Shimmer), findsNWidgets(2));
+    expectSkeletonTileCount(tester, 7);
+    expect(find.byType(CoinListTile), findsNothing);
+
+    repository.complete([bitcoin]);
+    await refresh;
+    await tester.pumpAndSettle();
+
+    final failedRefresh = cubit.loadCoins();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expectSkeletonTileCount(tester, 7);
+    repository.fail(Exception('offline'));
+    await failedRefresh;
+    await tester.pumpAndSettle();
+    expect(find.byType(Shimmer), findsNothing);
+    expect(find.byType(CoinShimmerTile), findsNothing);
+    expect(find.text('Bitcoin'), findsOneWidget);
+    expect(find.textContaining('Unable to load coin data.'), findsOneWidget);
+
+    final emptyLoad = cubit.loadCoins();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expectSkeletonTileCount(tester, 7);
+    repository.complete([]);
+    await emptyLoad;
+    await tester.pumpAndSettle();
+    expect(find.text('No cryptocurrencies were found.'), findsOneWidget);
+    expect(find.byType(CoinShimmerTile), findsNothing);
+
+    final failedLoad = cubit.loadCoins();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expectSkeletonTileCount(tester, 7);
+    repository.fail(Exception('offline'));
+    await failedLoad;
+    await tester.pumpAndSettle();
+    expect(find.byType(Shimmer), findsNothing);
+    expect(find.textContaining('Unable to load coin data.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    await cubit.close();
+  });
+
   testWidgets('search filters coins by name and symbol', (tester) async {
     const bitcoin = Coin(
       id: 'bitcoin',
@@ -106,4 +205,33 @@ class _FakeRepository implements CoinRepository {
 
   @override
   Future<List<PricePoint>> getPriceHistory(String coinId) async => [];
+}
+
+class _PendingRepository implements CoinRepository {
+  final _requests = <Completer<List<Coin>>>[];
+
+  void complete(List<Coin> coins) => _requests.last.complete(coins);
+
+  void fail(Object error) => _requests.last.completeError(error);
+
+  @override
+  Future<List<Coin>> getTopCoins() {
+    final request = Completer<List<Coin>>();
+    _requests.add(request);
+    return request.future;
+  }
+
+  @override
+  Future<List<PricePoint>> getPriceHistory(String coinId) async => [];
+}
+
+void expectSkeletonTileCount(WidgetTester tester, int expectedCount) {
+  final listFinder = find.descendant(
+    of: find.byType(CoinListSkeleton),
+    matching: find.byType(ListView),
+  );
+  final delegate =
+      tester.widget<ListView>(listFinder).childrenDelegate
+          as SliverChildBuilderDelegate;
+  expect(delegate.childCount, expectedCount);
 }

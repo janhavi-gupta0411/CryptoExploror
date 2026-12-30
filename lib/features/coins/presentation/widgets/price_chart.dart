@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:loading_animation_widget/loading_animation_widget.dart';
 
 import '../../domain/entities/price_point.dart';
 import '../../domain/usecases/get_coin_price_history.dart';
+import 'shimmer_placeholder.dart';
 
 class PriceChart extends StatefulWidget {
   const PriceChart({
@@ -43,94 +43,185 @@ class _PriceChartState extends State<PriceChart> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return FutureBuilder<List<PricePoint>>(
+      future: _history,
+      builder: (context, snapshot) {
+        final isLoading = snapshot.connectionState == ConnectionState.waiting;
+        return Card(
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    'Price chart',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    '24H',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: colors.onPrimaryContainer,
-                      fontWeight: FontWeight.w600,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Price chart',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
-                  ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '24H',
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: colors.onPrimaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Reload price chart',
+                      onPressed: isLoading
+                          ? null
+                          : () => setState(_loadHistory),
+                      icon: isLoading
+                          ? ShimmerLoading(
+                              child: Icon(Icons.refresh, color: colors.primary),
+                            )
+                          : const Icon(Icons.refresh),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 220,
+                  child: _buildChart(context, snapshot, colors),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 220,
-              child: FutureBuilder<List<PricePoint>>(
-                future: _history,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return Center(
-                      child: LoadingAnimationWidget.staggeredDotsWave(
-                        color: colors.primary,
-                        size: 44,
-                      ),
-                    );
-                  }
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Price history is unavailable.',
-                            style: TextStyle(color: colors.onSurfaceVariant),
-                          ),
-                          TextButton.icon(
-                            onPressed: () => setState(_loadHistory),
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
+          ),
+        );
+      },
+    );
+  }
 
-                  final points = snapshot.data ?? const <PricePoint>[];
-                  if (points.length < 2) {
-                    return Center(
-                      child: Text(
-                        'Not enough 24-hour data to draw a chart.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: colors.onSurfaceVariant),
-                      ),
-                    );
-                  }
+  Widget _buildChart(
+    BuildContext context,
+    AsyncSnapshot<List<PricePoint>> snapshot,
+    ColorScheme colors,
+  ) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const _PriceChartSkeleton();
+    }
+    if (snapshot.hasError) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Price history is unavailable.',
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
+            TextButton.icon(
+              onPressed: () => setState(_loadHistory),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
 
-                  return _PriceLineChart(points: points);
-                },
+    final points = snapshot.data ?? const <PricePoint>[];
+    if (points.length < 2) {
+      return Center(
+        child: Text(
+          'Not enough 24-hour data to draw a chart.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: colors.onSurfaceVariant),
+        ),
+      );
+    }
+
+    return _PriceLineChart(points: points);
+  }
+}
+
+class _PriceChartSkeleton extends StatelessWidget {
+  const _PriceChartSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurface;
+    return ShimmerLoading(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(42, 8, 8, 8),
+        child: Column(
+          children: [
+            Expanded(
+              child: CustomPaint(
+                painter: _PriceChartSkeletonPainter(color),
+                child: const SizedBox.expand(),
               ),
+            ),
+            const SizedBox(height: 12),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ShimmerPlaceholder(width: 34, height: 10, borderRadius: 5),
+                ShimmerPlaceholder(width: 34, height: 10, borderRadius: 5),
+                ShimmerPlaceholder(width: 34, height: 10, borderRadius: 5),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _PriceChartSkeletonPainter extends CustomPainter {
+  const _PriceChartSkeletonPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final guidePaint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (var index = 1; index <= 3; index++) {
+      final y = size.height * index / 4;
+      canvas.drawLine(
+        Offset.zero.translate(0, y),
+        Offset(size.width, y),
+        guidePaint,
+      );
+    }
+
+    final linePaint = Paint()
+      ..color = color
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final path = Path()
+      ..moveTo(0, size.height * 0.68)
+      ..lineTo(size.width * 0.18, size.height * 0.56)
+      ..lineTo(size.width * 0.34, size.height * 0.63)
+      ..lineTo(size.width * 0.52, size.height * 0.34)
+      ..lineTo(size.width * 0.7, size.height * 0.44)
+      ..lineTo(size.width * 0.86, size.height * 0.22)
+      ..lineTo(size.width, size.height * 0.3);
+    canvas.drawPath(path, linePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PriceChartSkeletonPainter oldDelegate) =>
+      color != oldDelegate.color;
 }
 
 class _PriceLineChart extends StatelessWidget {

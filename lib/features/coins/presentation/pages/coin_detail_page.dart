@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/coin.dart';
 import '../../domain/usecases/get_coin_price_history.dart';
 import '../widgets/price_chart.dart';
+import '../widgets/shimmer_placeholder.dart';
 
 class CoinDetailPage extends StatelessWidget {
   const CoinDetailPage({
@@ -27,6 +28,15 @@ class CoinDetailPage extends StatelessWidget {
                 coin.imageUrl,
                 width: 88,
                 height: 88,
+                loadingBuilder: (context, child, progress) => progress == null
+                    ? child
+                    : const ShimmerLoading(
+                        child: ShimmerPlaceholder(
+                          width: 88,
+                          height: 88,
+                          isCircle: true,
+                        ),
+                      ),
                 errorBuilder: (_, __, ___) =>
                     const Icon(Icons.currency_bitcoin, size: 72),
               ),

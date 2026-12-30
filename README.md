@@ -15,6 +15,7 @@ and presents it in a searchable, sortable list.
   market capitalization.
 - View an interactive 24-hour price chart on the coin detail page.
 - Switch between light and dark themes.
+- See shimmering skeleton cards while the initial market data loads.
 - Refresh from the app bar or pull down on the list.
 - Keep previously loaded coins visible if a refresh fails, with a retry action.
 
