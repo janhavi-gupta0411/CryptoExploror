@@ -1,11 +1,14 @@
 import 'package:crypto_explorer/features/coins/domain/entities/coin.dart';
+import 'package:crypto_explorer/features/coins/domain/entities/price_point.dart';
 import 'package:crypto_explorer/features/coins/domain/repositories/coin_repository.dart';
+import 'package:crypto_explorer/features/coins/domain/usecases/get_coin_price_history.dart';
 import 'package:crypto_explorer/features/coins/domain/usecases/get_top_coins.dart';
 import 'package:crypto_explorer/features/coins/presentation/cubit/coins_cubit.dart';
 import 'package:crypto_explorer/features/coins/presentation/pages/coin_list_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fl_chart/fl_chart.dart';
 
 void main() {
   testWidgets('search filters coins by name and symbol', (tester) async {
@@ -21,6 +24,7 @@ void main() {
       totalVolume: null,
       high24h: null,
       low24h: null,
+      sparklinePrices: [64000, 65000, 66000],
     );
     const ethereum = Coin(
       id: 'ethereum',
@@ -34,6 +38,7 @@ void main() {
       totalVolume: null,
       high24h: null,
       low24h: null,
+      sparklinePrices: [68000, 69000, 70000],
     );
     final repository = _FakeRepository([bitcoin, ethereum]);
     final cubit = CoinsCubit(GetTopCoins(repository));
@@ -44,6 +49,7 @@ void main() {
         value: cubit,
         child: MaterialApp(
           home: CoinListPage(
+            getPriceHistory: GetCoinPriceHistory(repository),
             isDarkMode: false,
             onToggleTheme: () {},
           ),
@@ -53,6 +59,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(Card), findsNWidgets(2));
+    expect(find.byType(LineChart), findsNWidgets(2));
     expect(
       tester.widget<Card>(find.byType(Card).first).elevation,
       greaterThan(0),
@@ -96,4 +103,7 @@ class _FakeRepository implements CoinRepository {
     requestCount++;
     return coins;
   }
+
+  @override
+  Future<List<PricePoint>> getPriceHistory(String coinId) async => [];
 }

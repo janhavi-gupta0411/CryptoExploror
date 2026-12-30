@@ -13,6 +13,7 @@ class CoinModel {
     required this.totalVolume,
     required this.high24h,
     required this.low24h,
+    required this.sparklinePrices,
   });
 
   factory CoinModel.fromJson(Map<String, dynamic> json) {
@@ -29,6 +30,7 @@ class CoinModel {
       totalVolume: (json['total_volume'] as num?)?.toDouble(),
       high24h: (json['high_24h'] as num?)?.toDouble(),
       low24h: (json['low_24h'] as num?)?.toDouble(),
+      sparklinePrices: _parseSparkline(json['sparkline_in_7d']),
     );
   }
 
@@ -43,6 +45,7 @@ class CoinModel {
   final double? totalVolume;
   final double? high24h;
   final double? low24h;
+  final List<double> sparklinePrices;
 
   Coin toEntity() {
     return Coin(
@@ -57,6 +60,26 @@ class CoinModel {
       totalVolume: totalVolume,
       high24h: high24h,
       low24h: low24h,
+      sparklinePrices: sparklinePrices,
     );
   }
+}
+
+List<double> _parseSparkline(dynamic value) {
+  if (value == null) return const [];
+  if (value is! Map<String, dynamic>) {
+    throw const FormatException('CoinGecko returned invalid sparkline data.');
+  }
+
+  final prices = value['price'];
+  if (prices is! List) {
+    throw const FormatException('CoinGecko returned invalid sparkline prices.');
+  }
+
+  return prices.map((price) {
+    if (price is! num) {
+      throw const FormatException('CoinGecko returned an invalid sparkline.');
+    }
+    return price.toDouble();
+  }).toList(growable: false);
 }

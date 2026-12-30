@@ -11,6 +11,7 @@ class Coin {
     required this.totalVolume,
     required this.high24h,
     required this.low24h,
+    this.sparklinePrices = const [],
   });
 
   final String id;
@@ -24,4 +25,5 @@ class Coin {
   final double? totalVolume;
   final double? high24h;
   final double? low24h;
+  final List<double> sparklinePrices;
 }

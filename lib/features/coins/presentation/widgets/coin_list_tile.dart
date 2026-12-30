@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/coin.dart';
+import 'coin_sparkline.dart';
 
 class CoinListTile extends StatelessWidget {
   const CoinListTile({
@@ -53,15 +54,22 @@ class CoinListTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         subtitle: Text('${coin.symbol.toUpperCase()} · Rank #$rank'),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-                Text(_formatPrice(coin.currentPrice)),
-                const SizedBox(height: 4),
-                Text(
-                  change == null ? '—' : '${change.toStringAsFixed(2)}%',
-                  style: TextStyle(color: changeColor),
+                CoinSparkline(coin: coin),
+                const SizedBox(width: 12),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(_formatPrice(coin.currentPrice)),
+                    const SizedBox(height: 4),
+                    Text(
+                      change == null ? '—' : '${change.toStringAsFixed(2)}%',
+                      style: TextStyle(color: changeColor),
+                    ),
+                  ],
                 ),
           ],
         ),

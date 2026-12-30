@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
 import '../../domain/entities/coin.dart';
+import '../../domain/usecases/get_coin_price_history.dart';
 import '../cubit/coins_cubit.dart';
 import '../cubit/coins_state.dart';
 import '../widgets/coin_list_tile.dart';
@@ -10,11 +11,13 @@ import 'coin_detail_page.dart';
 
 class CoinListPage extends StatefulWidget {
   const CoinListPage({
+    required this.getPriceHistory,
     required this.isDarkMode,
     required this.onToggleTheme,
     super.key,
   });
 
+  final GetCoinPriceHistory getPriceHistory;
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
 
@@ -293,7 +296,10 @@ class _CoinListPageState extends State<CoinListPage> {
             rank: coin.marketCapRank ?? coins.indexOf(coin) + 1,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => CoinDetailPage(coin: coin),
+                builder: (_) => CoinDetailPage(
+                  coin: coin,
+                  getPriceHistory: widget.getPriceHistory,
+                ),
               ),
             ),
           );

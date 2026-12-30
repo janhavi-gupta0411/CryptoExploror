@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/coin.dart';
+import '../../domain/usecases/get_coin_price_history.dart';
+import '../widgets/price_chart.dart';
 
 class CoinDetailPage extends StatelessWidget {
-  const CoinDetailPage({required this.coin, super.key});
+  const CoinDetailPage({
+    required this.coin,
+    required this.getPriceHistory,
+    super.key,
+  });
 
   final Coin coin;
+  final GetCoinPriceHistory getPriceHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +44,8 @@ class CoinDetailPage extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 24),
+          PriceChart(coinId: coin.id, getPriceHistory: getPriceHistory),
+          const SizedBox(height: 16),
           _DetailRow(
             label: '24-hour change',
             value: _formatPercentage(coin.priceChangePercentage24h),

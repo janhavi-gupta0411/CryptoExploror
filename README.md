@@ -9,9 +9,11 @@ and presents it in a searchable, sortable list.
 - View the top 20 coins ranked by market capitalization.
 - Search the top 20 by coin name or ticker symbol.
 - Sort by market capitalization or price, highest first (market cap by default).
+- See a compact 7-day price trend on each Markets card.
 - See each coin's rank, current price, and 24-hour price change.
 - Open a detail page for current price, 24-hour change, market-cap rank, and
   market capitalization.
+- View an interactive 24-hour price chart on the coin detail page.
 - Switch between light and dark themes.
 - Refresh from the app bar or pull down on the list.
 - Keep previously loaded coins visible if a refresh fails, with a retry action.

@@ -1,4 +1,5 @@
 import 'package:crypto_explorer/features/coins/domain/entities/coin.dart';
+import 'package:crypto_explorer/features/coins/domain/entities/price_point.dart';
 import 'package:crypto_explorer/features/coins/domain/repositories/coin_repository.dart';
 import 'package:crypto_explorer/features/coins/domain/usecases/get_top_coins.dart';
 import 'package:crypto_explorer/features/coins/presentation/cubit/coins_cubit.dart';
@@ -70,11 +71,17 @@ class _FakeRepository implements CoinRepository {
 
   @override
   Future<List<Coin>> getTopCoins() async => coins;
+
+  @override
+  Future<List<PricePoint>> getPriceHistory(String coinId) async => [];
 }
 
 class _FailingRepository implements CoinRepository {
   @override
   Future<List<Coin>> getTopCoins() async => throw Exception('offline');
+
+  @override
+  Future<List<PricePoint>> getPriceHistory(String coinId) async => [];
 }
 
 class _FailAfterFirstRepository implements CoinRepository {
@@ -88,4 +95,7 @@ class _FailAfterFirstRepository implements CoinRepository {
     if (_requests++ == 0) return [coin];
     throw Exception('offline');
   }
+
+  @override
+  Future<List<PricePoint>> getPriceHistory(String coinId) async => [];
 }
