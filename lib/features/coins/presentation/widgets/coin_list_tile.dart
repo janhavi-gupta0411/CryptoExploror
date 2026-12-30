@@ -24,17 +24,18 @@ class CoinListTile extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       leading: CircleAvatar(
+        radius: 28,
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: ClipOval(
           child: coin.imageUrl.isEmpty
-              ? const Icon(Icons.currency_bitcoin)
+              ? const Icon(Icons.currency_bitcoin, size: 32)
               : Image.network(
                   coin.imageUrl,
-                  width: 40,
-                  height: 40,
+                  width: 52,
+                  height: 52,
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) =>
-                      const Icon(Icons.currency_bitcoin),
+                      const Icon(Icons.currency_bitcoin, size: 32),
                 ),
         ),
       ),

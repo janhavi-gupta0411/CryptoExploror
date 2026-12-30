@@ -8,8 +8,10 @@ class CoinsCubit extends Cubit<CoinsState> {
   CoinsCubit(this._getTopCoins) : super(const CoinsInitial());
 
   final GetTopCoins _getTopCoins;
+  int _loadGeneration = 0;
 
   Future<void> loadCoins() async {
+    final generation = ++_loadGeneration;
     final previousCoins = switch (state) {
       CoinsSuccess(:final coins) => coins,
       CoinsLoading(:final previousCoins) => previousCoins,
@@ -19,13 +21,15 @@ class CoinsCubit extends Cubit<CoinsState> {
     emit(CoinsLoading(previousCoins: previousCoins));
 
     try {
-      final coins = await _getTopCoins();
+      final coins = (await _getTopCoins()).take(20).toList(growable: false);
+      if (generation != _loadGeneration) return;
       if (coins.isEmpty) {
         emit(const CoinsEmpty());
       } else {
         emit(CoinsSuccess(coins));
       }
     } catch (_) {
+      if (generation != _loadGeneration) return;
       emit(
         CoinsError(
           'Could not load cryptocurrencies. Please try again.',

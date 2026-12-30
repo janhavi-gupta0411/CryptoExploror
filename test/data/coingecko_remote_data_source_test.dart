@@ -12,6 +12,8 @@ void main() {
       expect(request.url.host, 'api.coingecko.com');
       expect(request.url.path, '/api/v3/coins/markets');
       expect(request.url.queryParameters['per_page'], '20');
+      expect(request.url.queryParameters['page'], '1');
+      expect(request.url.queryParameters['order'], 'market_cap_desc');
       expect(request.url.queryParameters['price_change_percentage'], '24h');
       return http.Response(
         jsonEncode([

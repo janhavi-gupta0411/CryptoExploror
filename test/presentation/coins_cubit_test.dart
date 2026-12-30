@@ -50,6 +50,32 @@ void main() {
     expect(cubit.state, isA<CoinsError>());
     await cubit.close();
   });
+
+  test('limits displayed coins to the top 20', () async {
+    final coins = List.generate(
+      25,
+      (index) => Coin(
+        id: 'coin-$index',
+        name: 'Coin $index',
+        symbol: 'c$index',
+        imageUrl: '',
+        currentPrice: null,
+        priceChangePercentage24h: null,
+        marketCapRank: index + 1,
+        marketCap: null,
+        totalVolume: null,
+        high24h: null,
+        low24h: null,
+      ),
+    );
+    final cubit = CoinsCubit(GetTopCoins(_FakeRepository(coins)));
+
+    await cubit.loadCoins();
+
+    expect((cubit.state as CoinsSuccess).coins, hasLength(20));
+    await cubit.close();
+  });
+
 }
 
 class _FakeRepository implements CoinRepository {
